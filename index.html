@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Record Audio</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background: #f5f5f5;
+        }
+        .container {
+            background: #fff;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 400px;
+        }
+        button {
+            padding: 1rem;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:first-child {
+            background: #007bff;
+            color: #fff;
+        }
+        button:last-child {
+            background: #28a745;
+            color: #fff;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        @media (max-width: 500px) {
+            .container {
+                padding: 1rem;
+                max-width: 95vw;
+            }
+            button {
+                font-size: 1rem;
+                padding: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button id="startBtn">1. Start Recording Audio</button>
+        <button id="endBtn" disabled>2. End Recording &amp; Save file</button>
+        <audio id="audioPlayback" controls style="display:none; width:100%;"></audio>
+    </div>
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+
+        const startBtn = document.getElementById('startBtn');
+        const endBtn = document.getElementById('endBtn');
+        const audioPlayback = document.getElementById('audioPlayback');
+
+        startBtn.onclick = async () => {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert('Audio recording not supported in this browser.');
+                return;
+            }
+            startBtn.disabled = true;
+            endBtn.disabled = false;
+            audioPlayback.style.display = 'none';
+            audioChunks = [];
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = e => {
+                    if (e.data.size > 0) audioChunks.push(e.data);
+                };
+                mediaRecorder.start();
+            } catch (err) {
+                alert('Could not access microphone.');
+                startBtn.disabled = false;
+                endBtn.disabled = true;
+            }
+        };
+
+        endBtn.onclick = () => {
+            endBtn.disabled = true;
+            startBtn.disabled = false;
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    const url = URL.createObjectURL(audioBlob);
+                    audioPlayback.src = url;
+                    audioPlayback.style.display = 'block';
+
+                    // Download file
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `recording-${Date.now()}.webm`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                };
+            }
+        };
+    </script>
+</body>
+</html>
