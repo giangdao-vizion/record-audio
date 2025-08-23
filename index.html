@@ -15,7 +15,7 @@
         margin: 0;
         background: #f5f5f5;
       }
-      .container {
+      .container, .text-container {
         background: #fff;
         padding: 2rem;
         border-radius: 12px;
@@ -25,6 +25,7 @@
         gap: 1.5rem;
         width: 100%;
         max-width: 400px;
+        margin-bottom: 15px;
       }
       button {
         padding: 1rem;
@@ -34,11 +35,11 @@
         cursor: pointer;
         transition: background 0.2s;
       }
-      button:first-child {
+      button:first-child, button.blue {
         background: #007bff;
         color: #fff;
       }
-      button:last-child {
+      button:last-child, button.green {
         background: #28a745;
         color: #fff;
       }
@@ -69,17 +70,29 @@
         resize: vertical;
         overflow: auto;
       }
+      input[type="text"] {
+        padding: 0.5rem;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        box-sizing: border-box;
+      }
     </style>
   </head>
   <body>
     <div class="container">
-      <button id="startBtn">1. Start Recording Audio</button>
-      <button id="endBtn" disabled>2. End Recording</button>
+        <h2 style="text-align: center;">Speak Conversation</h2>
+      <button id="startBtn" class="blue">1. Start Recording Audio</button>
+      <button id="endBtn" disabled class="green">2. End Recording</button>
       <audio
         id="audioPlayback"
         controls
         style="display: none; width: 100%"
       ></audio>
+    </div>
+    <div class="text-container">
+        <h2 style="text-align: center;">Text Conversation</h2>
+      <input type="text" id="textInput" style="width: 100%;"></input>
+      <button id="sendTextBtn" disabled class="green">Send Text</button>
     </div>
     <div id="terminal-container" style="display: none; max-width: 100vw; padding: 15px;">
       <pre
@@ -228,6 +241,63 @@
           actions.style.display = "flex";
         }
       }
+
+      const textInput = document.getElementById("textInput");
+        const sendTextBtn = document.getElementById("sendTextBtn");
+
+        textInput.addEventListener("keyup", (e) => {
+          sendTextBtn.disabled = !textInput.value.trim();
+        });
+
+        const onSendTextClick = async () => {
+          const text = textInput.value.trim();
+          console.log("Sending text:", text);
+          if (text) {
+            const terminalContainer = document.getElementById("terminal-container");
+                if (terminalContainer) terminalContainer.style.display = "block";
+
+                const terminal = document.getElementById("terminal");
+        
+                terminal.textContent = "Sending message to server...";
+                try {
+                  terminal.textContent = "Sending message to server...\n";
+                  const requestData = {
+                    type: 'text',
+                    sessionId: 'your-session-id',
+                    message: text
+                  };
+                  terminal.textContent +=
+                    "Request Data:\n" +
+                    JSON.stringify(requestData, null, 2) +
+                    "\n";
+
+                  const res = await fetch(
+                    "https://mygeminibot.ngrok.io/process/",
+                    {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(requestData),
+                    }
+                  );
+
+                  const responseText = await res.text();
+                  terminal.textContent +=
+                    "Response Status: " + res.status + "\n";
+                  terminal.textContent +=
+                    "Response Data:\n" + responseText + "\n";
+
+                  if (res.ok) {
+                    terminal.textContent += "Server response:\n" + responseText;
+                  } else {
+                    terminal.textContent += "Failed to send audio.";
+                  }
+                } catch (err) {
+                  terminal.textContent += "Error sending audio: " + err;
+                }
+          }
+        };
+
+        sendTextBtn.addEventListener("click", onSendTextClick);
     </script>
   </body>
 </html>
