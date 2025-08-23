@@ -185,6 +185,10 @@
           postBtn.textContent = "Send to Server";
           postBtn.onclick = async () => {
             if (audioBlob) {
+                // change text button to sending...
+              postBtn.textContent = "Sending...";
+              postBtn.disabled = true;
+
               const reader = new FileReader();
               reader.onloadend = async () => {
                 const base64Audio = reader.result.split(",")[1];
@@ -229,6 +233,8 @@
                 } catch (err) {
                   terminal.textContent += "Error sending audio: " + err;
                 }
+                postBtn.textContent = "Send to Server";
+              postBtn.disabled = false;
               };
               reader.readAsDataURL(audioBlob);
             }
@@ -253,6 +259,11 @@
           const text = textInput.value.trim();
           console.log("Sending text:", text);
           if (text) {
+            // change text of button
+            sendTextBtn.textContent = "Sending...";
+            // make the button disable while sending
+            sendTextBtn.disabled = true;
+
             const terminalContainer = document.getElementById("terminal-container");
                 if (terminalContainer) terminalContainer.style.display = "block";
 
@@ -294,6 +305,8 @@
                 } catch (err) {
                   terminal.textContent += "Error sending audio: " + err;
                 }
+                sendTextBtn.disabled = false;
+                sendTextBtn.textContent = "Send Text";
           }
         };
 
